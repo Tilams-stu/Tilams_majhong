@@ -1,6 +1,9 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Continue"
 
+$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "use_local_env.ps1") -Quiet
+
 function Write-Section {
     param([string]$Title)
     Write-Host ""
@@ -40,7 +43,6 @@ function Test-Command {
     }
 }
 
-$root = Split-Path -Parent $PSScriptRoot
 Write-Host "Tilams_majhong environment check"
 Write-Host "Project root: $root"
 
@@ -88,5 +90,6 @@ foreach ($path in $paths) {
 }
 
 Write-Section "Next"
-Write-Host "If Mortal is not cloned yet, clone it into engine/vendor/Mortal after this skeleton is committed."
-Write-Host "If PyTorch is missing, install the CUDA build that matches your GPU driver."
+Write-Host "If Mortal is not cloned yet, run scripts/fetch_open_source.ps1."
+Write-Host "If libriichi import fails, run scripts/build_libriichi.ps1."
+Write-Host "This machine currently uses CPU PyTorch. Use a CUDA PyTorch build later on a GPU machine."

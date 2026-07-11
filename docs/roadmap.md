@@ -21,6 +21,12 @@
 - `scripts/check_env.ps1` 能检查 Python、Git、Rust、Node、NVIDIA/CUDA、PyTorch
 - 清楚哪些依赖缺失
 
+当前环境约定：
+
+- 优先使用 `D:\Anaconda\python.exe`
+- 通过 `scripts/use_local_env.ps1` 将 Rust 的 `RUSTUP_HOME` / `CARGO_HOME` 指向项目目录
+- 尽量避免大依赖写入 C 盘
+
 ## 阶段 2：Mortal 集成
 
 目标：把 `Equim-chan/Mortal` 接入 `engine/mortal/`。

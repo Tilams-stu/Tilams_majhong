@@ -50,6 +50,12 @@ docs/              项目文档
 
 ## 快速开始
 
+加载 D 盘本地环境，避免大依赖默认写入 C 盘：
+
+```powershell
+. .\scripts\use_local_env.ps1
+```
+
 先检查环境：
 
 ```powershell
@@ -66,6 +72,12 @@ python scripts/prepare_data.py --input data/raw --output data/mjai --check-only
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/fetch_open_source.ps1 -UseProxy
+```
+
+构建 Mortal 的 Rust/Python 扩展：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build_libriichi.ps1
 ```
 
 后续训练入口：
