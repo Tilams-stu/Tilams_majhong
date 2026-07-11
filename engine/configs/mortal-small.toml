@@ -1,39 +1,155 @@
 # Small local training config for Tilams_majhong.
-# This is intentionally weak and cheap. The first goal is to produce a
-# self-owned model file, not a strong model.
+# This config mirrors Mortal's config.example.toml but uses tiny networks and
+# CPU defaults so the first project loop can be tested on this machine.
 
 [control]
+version = 4
+online = false
+
 state_file = 'D:/Desktop/majhong/Mortal/engine/models/mortal.pth'
 best_state_file = 'D:/Desktop/majhong/Mortal/engine/models/mortal-best.pth'
-tensorboard_dir = 'D:/Desktop/majhong/Mortal/engine/models/tensorboard'
-device = 'cuda:0'
-batch_size = 32
-save_every = 100
-test_every = 999999999
+tensorboard_dir = 'D:/Desktop/majhong/Mortal/engine/models/tensorboard/mortal'
+
+device = 'cpu'
+enable_cudnn_benchmark = false
 enable_amp = false
+enable_compile = false
+
+batch_size = 4
+opt_step_every = 1
+
+save_every = 20
+test_every = 999999980
+submit_every = 20
+
+[train_play.default]
+games = 8
+log_dir = 'D:/Desktop/majhong/Mortal/engine/models/train_play'
+boltzmann_epsilon = 0.005
+boltzmann_temp = 0.05
+top_p = 1.0
+repeats = 1
+
+[test_play]
+games = 4
+log_dir = 'D:/Desktop/majhong/Mortal/engine/models/test_play'
 
 [dataset]
 globs = ['D:/Desktop/majhong/Mortal/data/mjai/**/*.json.gz']
 file_index = 'D:/Desktop/majhong/Mortal/data/file_index.pth'
-file_batch_size = 5
+file_batch_size = 2
+reserve_ratio = 0.0
 num_workers = 0
+player_names_files = []
 num_epochs = 1
+enable_augmentation = false
+augmented_first = false
+
+[env]
+gamma = 1
+pts = [6.0, 4.0, 2.0, 0.0]
 
 [resnet]
 conv_channels = 32
 num_blocks = 4
 
+[cql]
+min_q_weight = 5
+
+[aux]
+next_rank_weight = 0.2
+
+[freeze_bn]
+mortal = false
+
+[optim]
+eps = 1e-8
+betas = [0.9, 0.999]
+weight_decay = 0.1
+max_grad_norm = 0
+
+[optim.scheduler]
+peak = 1e-4
+final = 1e-4
+warm_up_steps = 0
+max_steps = 0
+
+[baseline.train]
+device = 'cpu'
+enable_compile = false
+state_file = 'D:/Desktop/majhong/Mortal/engine/models/baseline.pth'
+
+[baseline.test]
+device = 'cpu'
+enable_compile = false
+state_file = 'D:/Desktop/majhong/Mortal/engine/models/baseline.pth'
+
+[online]
+history_window = 50
+enable_compile = false
+
+[online.remote]
+host = '127.0.0.1'
+port = 5000
+
+[online.server]
+buffer_dir = 'D:/Desktop/majhong/Mortal/engine/models/buffer'
+drain_dir = 'D:/Desktop/majhong/Mortal/engine/models/drain'
+sample_reuse_rate = 0
+sample_reuse_threshold = 0
+capacity = 1600
+force_sequential = false
+
+[1v3]
+seed_key = -1
+games_per_iter = 20
+iters = 1
+log_dir = 'D:/Desktop/majhong/Mortal/engine/models/1v3'
+
+[1v3.challenger]
+device = 'cpu'
+name = 'mortal'
+state_file = 'D:/Desktop/majhong/Mortal/engine/models/mortal.pth'
+stochastic_latent = false
+enable_compile = false
+enable_amp = false
+enable_rule_based_agari_guard = true
+
+[1v3.champion]
+device = 'cpu'
+name = 'baseline'
+state_file = 'D:/Desktop/majhong/Mortal/engine/models/baseline.pth'
+stochastic_latent = false
+enable_compile = false
+enable_amp = false
+enable_rule_based_agari_guard = true
+
+[1v3.akochan]
+enabled = false
+dir = 'D:/Desktop/majhong/Mortal/tools/akochan'
+tactics = 'D:/Desktop/majhong/Mortal/tools/akochan/tactics.json'
+
 [grp]
 state_file = 'D:/Desktop/majhong/Mortal/engine/models/grp.pth'
-
-[grp.control]
-state_file = 'D:/Desktop/majhong/Mortal/engine/models/grp.pth'
-device = 'cuda:0'
-batch_size = 32
-save_every = 100
-val_steps = 10
 
 [grp.network]
 hidden_size = 32
 num_layers = 1
 
+[grp.control]
+device = 'cpu'
+enable_cudnn_benchmark = false
+tensorboard_dir = 'D:/Desktop/majhong/Mortal/engine/models/tensorboard/grp'
+
+batch_size = 4
+save_every = 20
+val_steps = 2
+
+[grp.dataset]
+train_globs = ['D:/Desktop/majhong/Mortal/data/mjai/**/*.json.gz']
+val_globs = ['D:/Desktop/majhong/Mortal/data/mjai/**/*.json.gz']
+file_index = 'D:/Desktop/majhong/Mortal/data/grp_file_index.pth'
+file_batch_size = 2
+
+[grp.optim]
+lr = 1e-5
