@@ -13,6 +13,19 @@ const ServerConfig = require("./server_config.js");
 const process = require("process");
 const EventEmitter = require("events");
 
+function wsOptions(config) {
+  const option = {
+    origin: config.mjsoul.base,
+    headers: {
+      "User-Agent": config.userAgent,
+    },
+  };
+  if (process.env.https_proxy) {
+    option.agent = new HttpsProxyAgent(process.env.https_proxy);
+  }
+  return option;
+}
+
 class Client {
   constructor(config) {
     this._config = config;
@@ -22,6 +35,7 @@ class Client {
   async init() {
     this._condvar = new EventEmitter();
     this._is_logged_in = false;
+    this._last_error = null;
 
     const scfg = await this._serverConfig.getServerConfig(
       this._config.mjsoul.base,
@@ -50,18 +64,14 @@ class Client {
       timeout: this._config.mjsoul.timeout,
       root,
       wrapper,
-      wsOption: {
-        agent:
-          process.env.https_proxy &&
-          new HttpsProxyAgent(process.env.https_proxy),
-        origin: this._config.mjsoul.base,
-        headers: {
-          "User-Agent": this._config.userAgent,
-        },
-      },
+      wsOption: wsOptions(this._config),
     });
 
     this._mjsoul.on("NotifyAccountLogout", () => this.login());
+    this._mjsoul.on("error", (err) => {
+      this._last_error = err;
+      this._condvar.emit("connection_error");
+    });
     this._mjsoul.open(() => this.login());
 
     if (this._config.forceReLoginIntervalMs > 0) {
@@ -77,19 +87,15 @@ class Client {
             url: gateway,
             timeout: this._config.mjsoul.timeout,
             root,
-            wrapper,
-            wsOption: {
-              agent:
-                process.env.https_proxy &&
-                new HttpsProxyAgent(process.env.https_proxy),
-              origin: this._config.mjsoul.base,
-              headers: {
-                "User-Agent": this._config.userAgent,
-              },
-            },
+          wrapper,
+          wsOption: wsOptions(this._config),
           });
 
           this._mjsoul.on("NotifyAccountLogout", () => this.login());
+          this._mjsoul.on("error", (err) => {
+            this._last_error = err;
+            this._condvar.emit("connection_error");
+          });
           this._mjsoul.open(() => this.login());
         }
       });
@@ -116,8 +122,7 @@ class Client {
 
       return res;
     } catch (err) {
-      console.error(err.stack || err);
-      process.exit(1);
+          throw err;
     }
   }
 
@@ -139,7 +144,13 @@ class Client {
     }
 
     while (!this._is_logged_in) {
-      await new Promise((resolve) => this._condvar.once("logged_in", resolve));
+      if (this._last_error) {
+        throw this._last_error;
+      }
+      await new Promise((resolve, reject) => {
+        this._condvar.once("logged_in", resolve);
+        this._condvar.once("connection_error", () => reject(this._last_error));
+      });
     }
 
     const log = await this._mjsoul.sendAsync("fetchGameRecord", {

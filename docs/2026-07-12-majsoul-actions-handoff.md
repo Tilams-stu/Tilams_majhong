@@ -46,3 +46,25 @@ MJSOUL_ACCESS_TOKEN
 
 先把这个 Actions 跑起来，确认云端能不能真正拿到 raw JSON。
 如果能拿到，再接 `scripts/convert_tenhou_logs_to_mjai.py` 走训练格式转换。
+
+## GitHub Actions 第一次运行
+
+第一次运行已经能进入下载脚本，但失败在本地旧下载器代码：
+
+```text
+TypeError: Cannot read properties of undefined (reading 'map')
+tools/majsoul/tensoul/server_config.js
+```
+
+这不是 Secrets 页面问题，也不是 workflow 页面问题。
+原因是 GitHub 上的下载器还没有提交本地对新版 `config.json` / gateway 字段的兼容代码。
+
+修复后需要提交并推送：
+
+```text
+tools/majsoul/fetch_tenhou_log.js
+tools/majsoul/tensoul/client.js
+tools/majsoul/tensoul/server_config.js
+```
+
+然后在 GitHub Actions 页面点 `Re-run jobs`。

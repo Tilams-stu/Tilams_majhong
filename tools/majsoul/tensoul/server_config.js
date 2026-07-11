@@ -3,6 +3,61 @@
 const superagent = require("superagent");
 require("superagent-proxy")(superagent);
 
+function withProxy(req) {
+  if (process.env.https_proxy) {
+    return req.proxy(process.env.https_proxy);
+  }
+  return req;
+}
+
+function collectUrls(value, urls = []) {
+  if (!value) {
+    return urls;
+  }
+  if (typeof value === "string") {
+    urls.push(value);
+    return urls;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectUrls(item, urls);
+    }
+    return urls;
+  }
+  if (typeof value === "object") {
+    if (typeof value.url === "string") {
+      urls.push(value.url);
+    }
+    if (typeof value.gateway === "string") {
+      urls.push(value.gateway);
+    }
+    if (typeof value.endpoint === "string") {
+      urls.push(value.endpoint);
+    }
+    for (const item of Object.values(value)) {
+      collectUrls(item, urls);
+    }
+  }
+  return urls;
+}
+
+function unique(values) {
+  return [...new Set(values.filter(Boolean))];
+}
+
+function asGatewayEndpoint(value) {
+  if (!value) {
+    return null;
+  }
+  if (value.startsWith("ws://") || value.startsWith("wss://")) {
+    return value;
+  }
+  if (/^[^/:]+:\d+$/.test(value)) {
+    return `wss://${value}/gateway`;
+  }
+  return null;
+}
+
 class Server {
   constructor(config) {
     this._config = config;
@@ -10,31 +65,51 @@ class Server {
   }
 
   async getServerConfig(base) {
-    const getVersion = await superagent
-      .get(base + "/version.json")
-      .query({ randv: Math.floor((1 + Math.random()) * Date.now()) })
-      .set("User-Agent", this._userAgent);
-    // .proxy(process.env.https_proxy)
+    const timeout = this._config.mjsoul.timeout || 15000;
+    const getVersion = await withProxy(
+      superagent
+        .get(base + "/version.json")
+        .query({ randv: Math.floor((1 + Math.random()) * Date.now()) })
+        .set("User-Agent", this._userAgent),
+    ).timeout({ response: timeout, deadline: timeout + 5000 });
     const { version } = getVersion.body;
 
-    const getLiqiVersion = await superagent
-      .get(base + `/resversion${version}.json`)
-      .set("User-Agent", this._userAgent);
-    // .proxy(process.env.https_proxy)
+    const getLiqiVersion = await withProxy(
+      superagent
+        .get(base + `/resversion${version}.json`)
+        .set("User-Agent", this._userAgent),
+    ).timeout({ response: timeout, deadline: timeout + 5000 });
     const liqiVersion = getLiqiVersion.body.res["res/proto/liqi.json"].prefix;
 
-    const getLiqi = await superagent
-      .get(base + `/${liqiVersion}/res/proto/liqi.json`)
-      .set("User-Agent", this._userAgent);
-    // .proxy(process.env.https_proxy)
+    const getLiqi = await withProxy(
+      superagent
+        .get(base + `/${liqiVersion}/res/proto/liqi.json`)
+        .set("User-Agent", this._userAgent),
+    ).timeout({ response: timeout, deadline: timeout + 5000 });
     const liqi = getLiqi.body;
 
-    const getServiceDiscoveryServers = await superagent
-      .get(base + `/v${version}/config.json`)
-      .set("User-Agent", this._userAgent);
-    // .proxy(process.env.https_proxy)
-    const serviceDiscoveryServers =
-      getServiceDiscoveryServers.body.ip[0].region_urls.map((o) => o.url);
+    const getServiceDiscoveryServers = await withProxy(
+      superagent
+        .get(base + `/v${version}/config.json`)
+        .set("User-Agent", this._userAgent),
+    ).timeout({ response: timeout, deadline: timeout + 5000 });
+    const body = getServiceDiscoveryServers.body || {};
+    const ipConfigs = Array.isArray(body.ip)
+      ? body.ip
+      : body.ip
+        ? Object.values(body.ip)
+        : [];
+    const serviceDiscoveryServers = unique(
+      collectUrls(ipConfigs).filter(
+        (url) => url.startsWith("http://") || url.startsWith("https://") || asGatewayEndpoint(url),
+      ),
+    );
+    if (serviceDiscoveryServers.length === 0) {
+      throw new Error(
+        "Mahjong Soul config has no service discovery URLs. " +
+          `config keys: ${Object.keys(body).join(", ")}`,
+      );
+    }
 
     return {
       version,
@@ -45,32 +120,43 @@ class Server {
   }
 
   async chooseFastestServer(urls) {
-    return await Promise.any(
-      urls.map(async (url) => {
-        const res = await superagent
-          .head(url)
-          .set("User-Agent", this._userAgent);
-        // .proxy(process.env.https_proxy)
-        if (res.status === 200) {
-          return url;
-        }
-      }),
-    );
+    return urls[0];
   }
 
   async getCtlEndpoints(serviceDiscoveryServer) {
+    const directGateway = asGatewayEndpoint(serviceDiscoveryServer);
+    if (directGateway) {
+      return [directGateway];
+    }
+
+    const timeout = this._config.mjsoul.timeout || 15000;
     const query = {
       protocol: "ws",
       ssl: true,
       service: "ws-gateway",
     };
-    const getCtlEndpoints = await superagent
-      .get(serviceDiscoveryServer)
-      .query(query)
-      .set("User-Agent", this._userAgent);
-    // .proxy(process.env.https_proxy)
+    const getCtlEndpoints = await withProxy(
+      superagent
+        .get(serviceDiscoveryServer)
+        .query(query)
+        .set("User-Agent", this._userAgent),
+    ).timeout({ response: timeout, deadline: timeout + 5000 });
 
-    return getCtlEndpoints.body.servers.map((p) => "wss://" + p + "/gateway");
+    const body = getCtlEndpoints.body || {};
+    const servers = collectUrls(body.servers || body.gateways || body.urls || body);
+    const endpoints = unique(
+      servers
+        .map((server) => asGatewayEndpoint(server) || `wss://${server}/gateway`)
+        .filter(Boolean),
+    );
+    if (endpoints.length === 0) {
+      throw new Error(
+        "Mahjong Soul service discovery returned no gateway endpoints. " +
+          `response keys: ${Object.keys(body).join(", ")}`,
+      );
+    }
+
+    return endpoints;
   }
 }
 

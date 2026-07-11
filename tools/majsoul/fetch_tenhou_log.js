@@ -86,12 +86,14 @@ function buildConfig() {
     );
   }
 
-  const proxy =
-    process.env.MJSOUL_HTTPS_PROXY ||
-    process.env.HTTPS_PROXY ||
-    process.env.https_proxy;
-  if (proxy && !process.env.https_proxy) {
+  const proxy = process.env.MJSOUL_HTTPS_PROXY;
+  if (proxy) {
     process.env.https_proxy = proxy;
+  } else if (process.env.MJSOUL_IGNORE_SYSTEM_PROXY !== "0") {
+    delete process.env.HTTPS_PROXY;
+    delete process.env.https_proxy;
+    delete process.env.HTTP_PROXY;
+    delete process.env.http_proxy;
   }
 
   const baseConfig = {
