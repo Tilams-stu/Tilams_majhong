@@ -28,6 +28,15 @@ data/raw/
 
 用于放从雀魂、牌谱屋、浏览器脚本或其他工具导出的原始牌谱。这里的内容默认不提交 Git。
 
+当前约定：
+
+```text
+data/raw/paipu_links.txt       每行一个雀魂 paipu 链接
+data/raw/paipu_manifest.csv    本地生成的链接清单，不提交
+data/raw/logs/*.json           浏览器脚本下载的本地完整日志，不提交
+data/raw/mjai_tmp/*.json       转换过程中的临时 mjai JSONL，不提交
+```
+
 ## 转换后数据目录
 
 ```text
@@ -53,3 +62,21 @@ data/samples/
 3. 能 gzip 压缩为 `.json.gz`。
 4. Mortal dataloader 能读取。
 
+链接校验：
+
+```powershell
+python scripts/validate_paipu_links.py
+```
+
+本地日志转换：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build_mjai_reviewer.ps1
+python scripts/convert_tenhou_logs_to_mjai.py
+```
+
+雀魂日志下载说明见：
+
+```text
+docs/majsoul-log-download.md
+```

@@ -43,3 +43,21 @@ batch size：
 - 准备少量 `.json.gz` mjai 训练数据。
 - 运行 GRP 训练入口，确认能进入数据读取阶段。
 - 再运行 Mortal 主训练入口。
+
+## 2026-07-11 数据准备入口记录
+
+已准备：
+
+- `data/raw/paipu_links.txt` 中有 20 个雀魂 paipu 链接。
+
+当前结论：
+
+- `mjai-reviewer` 本地版本不能直接用雀魂链接下载日志。
+- 官方推荐本地路线是登录雀魂，打开牌谱后用 Tampermonkey `downloadlogs` 或 Majsoul+ 保存完整日志。
+- 下载后的日志应放入 `data/raw/logs/`，再转成 `data/mjai/*.json.gz`。
+
+下一步：
+
+- 构建 `mjai-reviewer`。
+- 下载至少 1 个完整本地日志到 `data/raw/logs/`。
+- 运行 `scripts/convert_tenhou_logs_to_mjai.py` 做首个转换验证。

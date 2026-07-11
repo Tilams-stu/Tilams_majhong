@@ -21,6 +21,7 @@
 - [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
 - [docs/roadmap.md](docs/roadmap.md)
 - [docs/data-format.md](docs/data-format.md)
+- [docs/majsoul-log-download.md](docs/majsoul-log-download.md)
 - [docs/proxy-github.md](docs/proxy-github.md)
 
 ## 开源项目依赖方向
@@ -65,7 +66,20 @@ powershell -ExecutionPolicy Bypass -File scripts/check_env.ps1
 整理数据：
 
 ```powershell
+python scripts/validate_paipu_links.py --input data/raw/paipu_links.txt
 python scripts/prepare_data.py --input data/raw --output data/mjai --check-only
+```
+
+构建本地牌谱转换器：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build_mjai_reviewer.ps1
+```
+
+把下载好的本地日志转换为 Mortal 训练数据：
+
+```powershell
+python scripts/convert_tenhou_logs_to_mjai.py
 ```
 
 拉取开源依赖：

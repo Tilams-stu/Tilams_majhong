@@ -31,6 +31,8 @@ engine/tmp/
 
 # Keep directory placeholders
 !data/raw/.gitkeep
+!data/raw/logs/
+!data/raw/logs/README.md
 !data/mjai/.gitkeep
 !engine/models/.gitkeep
 !engine/vendor/.gitkeep
