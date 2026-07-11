@@ -120,7 +120,7 @@ class Server {
   }
 
   async chooseFastestServer(urls) {
-    return urls[0];
+    return urls.find((url) => asGatewayEndpoint(url)) || urls[0];
   }
 
   async getCtlEndpoints(serviceDiscoveryServer) {

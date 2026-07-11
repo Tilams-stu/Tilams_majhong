@@ -39,6 +39,7 @@ jobs:
       MJSOUL_GATEWAY: ${{ secrets.MJSOUL_GATEWAY }}
       MJSOUL_HTTPS_PROXY: ${{ secrets.MJSOUL_HTTPS_PROXY }}
       MJSOUL_IGNORE_SYSTEM_PROXY: "1"
+      MJSOUL_TIMEOUT_MS: "45000"
     steps:
       - name: Checkout
         uses: actions/checkout@v4

@@ -68,3 +68,18 @@ tools/majsoul/tensoul/server_config.js
 ```
 
 然后在 GitHub Actions 页面点 `Re-run jobs`。
+
+## GitHub Actions 第二次运行
+
+第二次运行已通过 Secrets 和新版 `config.json` 解析，但失败在 HTTP 服务发现请求超时：
+
+```text
+Error: Response timeout of 15000ms exceeded
+```
+
+处理：
+
+- workflow 设置 `MJSOUL_TIMEOUT_MS=45000`。
+- 下载器优先选择 `config.json` 里的直连 gateway，而不是先访问服务发现 HTTP URL。
+
+如果后续仍然失败，并且错误变成 websocket timeout / 504，才说明 GitHub runner 到雀魂 gateway 的网络也不通。
