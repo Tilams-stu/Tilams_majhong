@@ -6,6 +6,8 @@ __pycache__/
 .ruff_cache/
 .venv/
 venv/
+.env
+.env.local
 .cargo/
 .rustup/
 .mortal-env/

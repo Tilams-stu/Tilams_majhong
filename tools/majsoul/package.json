@@ -1,0 +1,18 @@
+{
+  "name": "tilams-majsoul-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Mahjong Soul log downloader for Tilams_majhong.",
+  "type": "commonjs",
+  "scripts": {
+    "fetch-log": "node fetch_tenhou_log.js"
+  },
+  "dependencies": {
+    "https-proxy-agent": "^7.0.6",
+    "mjsoul": "^2.3.0",
+    "protobufjs": "^7.4.0",
+    "superagent": "^10.1.1",
+    "superagent-proxy": "^3.0.0"
+  }
+}
+

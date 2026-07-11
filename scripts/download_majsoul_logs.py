@@ -18,9 +18,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.majsoul.downloader import (  # noqa: E402
+    MajsoulDownloadError,
     MajsoulProtocolNotReady,
     build_log_target,
     download_log,
+    ensure_node_dependencies,
 )
 from tools.majsoul.paipu import PaipuRef, parse_paipu_ref  # noqa: E402
 
@@ -87,6 +89,13 @@ def main() -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     write_manifest(manifest_path, refs, output_dir)
 
+    if args.download:
+        try:
+            ensure_node_dependencies()
+        except MajsoulProtocolNotReady as exc:
+            print(f"TODO    {exc}")
+            return 3
+
     missing = 0
     for ref in refs:
         target = build_log_target(ref, output_dir)
@@ -101,6 +110,9 @@ def main() -> int:
             except MajsoulProtocolNotReady as exc:
                 print(f"TODO    {ref.paipu_id}: {exc}")
                 return 3
+            except MajsoulDownloadError as exc:
+                print(f"ERROR   {ref.paipu_id}: {exc}")
+                return 4
 
     print(f"Valid links: {len(refs)}")
     print(f"Missing raw logs: {missing}")
@@ -111,4 +123,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

@@ -61,7 +61,26 @@ python scripts/download_majsoul_logs.py --input data/raw/paipu_links.txt
 python scripts/download_majsoul_logs.py --input data/raw/paipu_links.txt --download
 ```
 
-目前 `--download` 会提示协议客户端尚未接入。下一步要补的是登录、clientgate 路由、`fetchGameRecord` 请求和 protobuf 解码。
+首次使用前安装 Node 依赖：
+
+```powershell
+npm install --prefix tools/majsoul
+```
+
+然后复制本地环境文件：
+
+```powershell
+copy .env.example .env
+```
+
+在 `.env` 中填写：
+
+```text
+MJSOUL_BASE=https://game.maj-soul.com/1
+MJSOUL_ACCESS_TOKEN=...
+```
+
+这个 token 来自本地浏览器中已经登录的雀魂会话，不要提交 GitHub。
 
 ## 旧路线 C：Tampermonkey downloadlogs
 
