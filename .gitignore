@@ -34,7 +34,9 @@ tools/majsoul/downloadlogs-fixed.user.js
 
 # Keep directory placeholders
 !data/raw/.gitkeep
+!data/raw/paipu_links.txt
 !data/raw/logs/
+data/raw/logs/*.json
 !data/raw/logs/README.md
 !data/mjai/.gitkeep
 !engine/models/.gitkeep

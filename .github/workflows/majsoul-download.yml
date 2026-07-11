@@ -1,0 +1,98 @@
+name: Download Mahjong Soul logs
+
+on:
+  workflow_dispatch:
+    inputs:
+      input_path:
+        description: Path to the paipu link file
+        required: true
+        default: data/raw/paipu_links.txt
+      output_dir:
+        description: Directory for raw JSON logs
+        required: true
+        default: data/raw/logs
+      manifest_path:
+        description: CSV manifest path
+        required: true
+        default: data/raw/paipu_manifest.csv
+      artifact_name:
+        description: Artifact name
+        required: true
+        default: majsoul-raw-logs
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      INPUT_PATH: ${{ github.event.inputs.input_path }}
+      OUTPUT_DIR: ${{ github.event.inputs.output_dir }}
+      MANIFEST_PATH: ${{ github.event.inputs.manifest_path }}
+      ARTIFACT_NAME: ${{ github.event.inputs.artifact_name }}
+      MJSOUL_ACCOUNT: ${{ secrets.MJSOUL_ACCOUNT }}
+      MJSOUL_PASSWORD: ${{ secrets.MJSOUL_PASSWORD }}
+      MJSOUL_ACCESS_TOKEN: ${{ secrets.MJSOUL_ACCESS_TOKEN }}
+      MJSOUL_BASE: ${{ secrets.MJSOUL_BASE }}
+      MJSOUL_GATEWAY: ${{ secrets.MJSOUL_GATEWAY }}
+      MJSOUL_HTTPS_PROXY: ${{ secrets.MJSOUL_HTTPS_PROXY }}
+      MJSOUL_IGNORE_SYSTEM_PROXY: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tools/majsoul/package-lock.json
+
+      - name: Install Node dependencies
+        run: npm install --prefix tools/majsoul
+
+      - name: Check input and credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f "$INPUT_PATH" ]; then
+            echo "Missing input file: $INPUT_PATH"
+            exit 2
+          fi
+          if [ -z "${MJSOUL_ACCESS_TOKEN:-}" ] && { [ -z "${MJSOUL_ACCOUNT:-}" ] || [ -z "${MJSOUL_PASSWORD:-}" ]; }; then
+            echo "Set MJSOUL_ACCESS_TOKEN or MJSOUL_ACCOUNT/MJSOUL_PASSWORD in repository secrets."
+            exit 2
+          fi
+
+      - name: Download raw logs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/download_majsoul_logs.py \
+            --input "$INPUT_PATH" \
+            --output-dir "$OUTPUT_DIR" \
+            --manifest "$MANIFEST_PATH" \
+            --download
+
+      - name: Show results
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$OUTPUT_DIR" -maxdepth 1 -type f | sort
+          test -f "$MANIFEST_PATH"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.inputs.artifact_name }}
+          path: |
+            ${{ github.event.inputs.output_dir }}
+            ${{ github.event.inputs.manifest_path }}
+          if-no-files-found: error
