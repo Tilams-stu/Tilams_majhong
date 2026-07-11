@@ -77,12 +77,19 @@ copy .env.example .env
 
 ```text
 MJSOUL_BASE=https://game.maj-soul.com/1
+MJSOUL_ACCOUNT=你的小号账号
+MJSOUL_PASSWORD=你的小号密码
+```
+
+建议使用专门的小号。`.env` 已经被 `.gitignore` 忽略，不要提交 GitHub。
+
+如果你以后拿到了 access token，也可以不用账号密码，改填：
+
+```text
 MJSOUL_ACCESS_TOKEN=...
 ```
 
-这个 token 来自本地浏览器中已经登录的雀魂会话，不要提交 GitHub。
-
-如果 DevTools Console 里没有旧版 `GameMgr` 变量，使用：
+旧版网页可以用 `GameMgr.Inst.access_token` 获取 token。新版网页如果没有 `GameMgr` 变量，可以尝试：
 
 ```text
 tools/majsoul/browser-token-search.js

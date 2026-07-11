@@ -108,7 +108,8 @@ class Client {
         },
         ...this._config.login,
       };
-      const res = await this._mjsoul.sendAsync("oauth2Login", login);
+      const loginMethod = this._config.loginMethod || "oauth2Login";
+      const res = await this._mjsoul.sendAsync(loginMethod, login);
       console.error("login done");
       this._is_logged_in = true;
       this._condvar.emit("logged_in");

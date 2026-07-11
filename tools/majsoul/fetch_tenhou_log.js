@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const Client = require("./tensoul/client.js");
+const MJSoul = require("mjsoul");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const DEFAULT_BASE = "https://game.maj-soul.com/1";
@@ -77,9 +78,11 @@ function extractPaipuId(value) {
 
 function buildConfig() {
   const accessToken = process.env.MJSOUL_ACCESS_TOKEN || process.env.ACCESS_TOKEN;
-  if (!accessToken) {
+  const account = process.env.MJSOUL_ACCOUNT;
+  const password = process.env.MJSOUL_PASSWORD;
+  if (!accessToken && (!account || !password)) {
     throw new Error(
-      "missing MJSOUL_ACCESS_TOKEN. Copy .env.example to .env and fill the token locally.",
+      "missing Mahjong Soul login. Fill MJSOUL_ACCOUNT/MJSOUL_PASSWORD or MJSOUL_ACCESS_TOKEN in .env.",
     );
   }
 
@@ -91,29 +94,51 @@ function buildConfig() {
     process.env.https_proxy = proxy;
   }
 
-  return {
+  const baseConfig = {
     userAgent: process.env.MJSOUL_USER_AGENT || DEFAULT_UA,
     mjsoul: {
       base: process.env.MJSOUL_BASE || process.env.MJS_BASE || DEFAULT_BASE,
       gateway: process.env.MJSOUL_GATEWAY || process.env.MJS_GATEWAY || null,
       timeout: Number(process.env.MJSOUL_TIMEOUT_MS || 15000),
     },
-    login: {
-      type: 10,
-      access_token: accessToken,
-      device: {
-        hardware: "pc",
-        is_browser: true,
-        os: "windows",
-        os_version: "win10",
-        platform: "pc",
-        sale_platform: "web",
-        software: "Chrome",
+    forceReLoginIntervalMs: 0,
+  };
+
+  const device = {
+    hardware: "pc",
+    is_browser: true,
+    os: "windows",
+    os_version: "win10",
+    platform: "pc",
+    sale_platform: "web",
+    software: "Chrome",
+  };
+
+  if (accessToken) {
+    return {
+      ...baseConfig,
+      loginMethod: "oauth2Login",
+      login: {
+        type: 10,
+        access_token: accessToken,
+        device,
+        random_key: "1a5675c3-fcaf-495e-a147-320050388cd0",
+        reconnect: false,
       },
+    };
+  }
+
+  return {
+    ...baseConfig,
+    loginMethod: "login",
+    login: {
+      account,
+      password: MJSoul.prototype.hash(password),
+      device,
       random_key: "1a5675c3-fcaf-495e-a147-320050388cd0",
       reconnect: false,
+      gen_access_token: false,
     },
-    forceReLoginIntervalMs: 0,
   };
 }
 
@@ -145,4 +170,3 @@ main()
     console.error(err.stack || err.message || err);
     process.exit(1);
   });
-
