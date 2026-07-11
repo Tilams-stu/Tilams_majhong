@@ -19,6 +19,10 @@ on:
         description: Artifact name
         required: true
         default: majsoul-raw-logs
+      gateway:
+        description: Optional Mahjong Soul gateway override
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -36,7 +40,7 @@ jobs:
       MJSOUL_PASSWORD: ${{ secrets.MJSOUL_PASSWORD }}
       MJSOUL_ACCESS_TOKEN: ${{ secrets.MJSOUL_ACCESS_TOKEN }}
       MJSOUL_BASE: ${{ secrets.MJSOUL_BASE }}
-      MJSOUL_GATEWAY: ${{ secrets.MJSOUL_GATEWAY }}
+      MJSOUL_GATEWAY: ${{ github.event.inputs.gateway || secrets.MJSOUL_GATEWAY }}
       MJSOUL_HTTPS_PROXY: ${{ secrets.MJSOUL_HTTPS_PROXY }}
       MJSOUL_IGNORE_SYSTEM_PROXY: "1"
       MJSOUL_TIMEOUT_MS: "45000"

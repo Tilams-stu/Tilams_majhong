@@ -58,6 +58,19 @@ function asGatewayEndpoint(value) {
   return null;
 }
 
+function isLobbyGateway(value) {
+  const endpoint = asGatewayEndpoint(value);
+  if (!endpoint) {
+    return false;
+  }
+  try {
+    const url = new URL(endpoint);
+    return url.hostname.includes("gateway") || url.pathname.includes("gateway");
+  } catch (_) {
+    return endpoint.includes("gateway");
+  }
+}
+
 class Server {
   constructor(config) {
     this._config = config;
@@ -101,7 +114,7 @@ class Server {
         : [];
     const serviceDiscoveryServers = unique(
       collectUrls(ipConfigs).filter(
-        (url) => url.startsWith("http://") || url.startsWith("https://") || asGatewayEndpoint(url),
+        (url) => url.startsWith("http://") || url.startsWith("https://") || isLobbyGateway(url),
       ),
     );
     if (serviceDiscoveryServers.length === 0) {
@@ -120,12 +133,12 @@ class Server {
   }
 
   async chooseFastestServer(urls) {
-    return urls.find((url) => asGatewayEndpoint(url)) || urls[0];
+    return urls.find((url) => isLobbyGateway(url)) || urls[0];
   }
 
   async getCtlEndpoints(serviceDiscoveryServer) {
     const directGateway = asGatewayEndpoint(serviceDiscoveryServer);
-    if (directGateway) {
+    if (directGateway && isLobbyGateway(directGateway)) {
       return [directGateway];
     }
 
@@ -147,6 +160,7 @@ class Server {
     const endpoints = unique(
       servers
         .map((server) => asGatewayEndpoint(server) || `wss://${server}/gateway`)
+        .filter((endpoint) => isLobbyGateway(endpoint))
         .filter(Boolean),
     );
     if (endpoints.length === 0) {

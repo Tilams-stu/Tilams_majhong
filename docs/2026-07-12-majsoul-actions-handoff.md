@@ -83,3 +83,25 @@ Error: Response timeout of 15000ms exceeded
 - 下载器优先选择 `config.json` 里的直连 gateway，而不是先访问服务发现 HTTP URL。
 
 如果后续仍然失败，并且错误变成 websocket timeout / 504，才说明 GitHub runner 到雀魂 gateway 的网络也不通。
+
+## GitHub Actions 第三次运行
+
+第三次运行显示：
+
+```text
+using wss://contest-gate-202411.maj-soul.com/client
+login triggered
+UnhandledPromiseRejection: [object Object]
+```
+
+这说明 Actions 已经能连到一个 websocket，但自动选择到了 `contest-gate`，不是普通 lobby / replay 下载 gateway。
+
+处理：
+
+- 下载器过滤 `contest-gate`，只优先选择 hostname 或 path 含 `gateway` 的 lobby gateway。
+- 登录失败时打印 JSON 化错误，避免只显示 `[object Object]`。
+- workflow 增加可选 `gateway` 输入框，必要时可手动填：
+
+```text
+wss://gateway-v2.maj-soul.com:5101
+```

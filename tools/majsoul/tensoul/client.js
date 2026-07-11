@@ -13,6 +13,20 @@ const ServerConfig = require("./server_config.js");
 const process = require("process");
 const EventEmitter = require("events");
 
+function describeError(err) {
+  if (!err) {
+    return "unknown error";
+  }
+  if (err instanceof Error) {
+    return err.stack || err.message;
+  }
+  try {
+    return JSON.stringify(err);
+  } catch (_) {
+    return String(err);
+  }
+}
+
 function wsOptions(config) {
   const option = {
     origin: config.mjsoul.base,
@@ -72,7 +86,13 @@ class Client {
       this._last_error = err;
       this._condvar.emit("connection_error");
     });
-    this._mjsoul.open(() => this.login());
+    this._mjsoul.open(() => {
+      this.login().catch((err) => {
+        this._last_error = err;
+        console.error(`login failed: ${describeError(err)}`);
+        this._condvar.emit("connection_error");
+      });
+    });
 
     if (this._config.forceReLoginIntervalMs > 0) {
       process.nextTick(async () => {
@@ -96,7 +116,13 @@ class Client {
             this._last_error = err;
             this._condvar.emit("connection_error");
           });
-          this._mjsoul.open(() => this.login());
+          this._mjsoul.open(() => {
+            this.login().catch((err) => {
+              this._last_error = err;
+              console.error(`login failed: ${describeError(err)}`);
+              this._condvar.emit("connection_error");
+            });
+          });
         }
       });
     }
@@ -122,7 +148,8 @@ class Client {
 
       return res;
     } catch (err) {
-          throw err;
+      console.error(`login failed: ${describeError(err)}`);
+      throw err;
     }
   }
 
