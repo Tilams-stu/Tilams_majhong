@@ -1,0 +1,39 @@
+# Small local training config for Tilams_majhong.
+# This is intentionally weak and cheap. The first goal is to produce a
+# self-owned model file, not a strong model.
+
+[control]
+state_file = 'D:/Desktop/majhong/Mortal/engine/models/mortal.pth'
+best_state_file = 'D:/Desktop/majhong/Mortal/engine/models/mortal-best.pth'
+tensorboard_dir = 'D:/Desktop/majhong/Mortal/engine/models/tensorboard'
+device = 'cuda:0'
+batch_size = 32
+save_every = 100
+test_every = 999999999
+enable_amp = false
+
+[dataset]
+globs = ['D:/Desktop/majhong/Mortal/data/mjai/**/*.json.gz']
+file_index = 'D:/Desktop/majhong/Mortal/data/file_index.pth'
+file_batch_size = 5
+num_workers = 0
+num_epochs = 1
+
+[resnet]
+conv_channels = 32
+num_blocks = 4
+
+[grp]
+state_file = 'D:/Desktop/majhong/Mortal/engine/models/grp.pth'
+
+[grp.control]
+state_file = 'D:/Desktop/majhong/Mortal/engine/models/grp.pth'
+device = 'cuda:0'
+batch_size = 32
+save_every = 100
+val_steps = 10
+
+[grp.network]
+hidden_size = 32
+num_layers = 1
+
