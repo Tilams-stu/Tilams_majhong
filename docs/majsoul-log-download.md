@@ -82,6 +82,24 @@ MJSOUL_ACCESS_TOKEN=...
 
 这个 token 来自本地浏览器中已经登录的雀魂会话，不要提交 GitHub。
 
+如果 DevTools Console 里没有旧版 `GameMgr` 变量，使用：
+
+```text
+tools/majsoul/browser-token-search.js
+```
+
+把这个文件内容复制到雀魂页面的 Console 执行。它会搜索当前页面的 `localStorage`、`sessionStorage` 和少量 `IndexedDB` 记录，并把候选项保存到：
+
+```js
+window.__majsoulTokenCandidates
+```
+
+本地复制某个候选值：
+
+```js
+copy(window.__majsoulTokenCandidates[0].value)
+```
+
 ## 旧路线 C：Tampermonkey downloadlogs
 
 不推荐继续投入，只作为历史备选记录。
