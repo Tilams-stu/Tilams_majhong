@@ -28,6 +28,7 @@ engine/tmp/
 *.onnx
 *.json.gz
 *.log
+tools/majsoul/downloadlogs-fixed.user.js
 
 # Keep directory placeholders
 !data/raw/.gitkeep

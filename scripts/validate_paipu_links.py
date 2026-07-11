@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import argparse
 import csv
-import re
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+import sys
 
 
-PAIPU_RE = re.compile(r"^\d{6}-[0-9a-fA-F-]{36}_a\d+$")
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools.majsoul.paipu import parse_paipu_ref  # noqa: E402
 
 
 @dataclass
@@ -26,20 +29,11 @@ class PaipuLink:
 
 
 def parse_link(line_no: int, url: str) -> PaipuLink:
-    parsed = urlparse(url)
-    if parsed.netloc != "game.maj-soul.com":
-        raise ValueError(f"line {line_no}: unsupported host: {parsed.netloc}")
-
-    query = parse_qs(parsed.query)
-    paipu_values = query.get("paipu")
-    if not paipu_values:
-        raise ValueError(f"line {line_no}: missing paipu query parameter")
-
-    paipu_id = paipu_values[0]
-    if not PAIPU_RE.match(paipu_id):
-        raise ValueError(f"line {line_no}: unexpected paipu id format: {paipu_id}")
-
-    return PaipuLink(line_no=line_no, url=url, paipu_id=paipu_id)
+    try:
+        ref = parse_paipu_ref(url)
+    except ValueError as exc:
+        raise ValueError(f"line {line_no}: {exc}") from exc
+    return PaipuLink(line_no=line_no, url=ref.url, paipu_id=ref.paipu_id)
 
 
 def main() -> int:
@@ -100,4 +94,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
